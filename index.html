@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Redline Ridge — Physics Hill-Climb Championship</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#171021;color:#fff7e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+#wrap{max-width:980px;margin:0 auto;padding:10px}
+h1{font-size:clamp(24px,5vw,40px);color:#ffb340;letter-spacing:.5px}
+.sub{color:#d8c9ff;margin:4px 0 10px;font-size:15px;line-height:1.45}
+#stagebar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.stagebtn{min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #5b4390;background:#241640;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.stagebtn.on{border-color:#ffb340;background:#3a2410}
+.stagebtn.lock{opacity:.45}
+#hud{display:flex;gap:10px;flex-wrap:wrap;background:#241640;border:1px solid #5b4390;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;margin-bottom:8px}
+#hud span b{color:#ffb340}
+#fuelwrap{flex:1 1 140px;height:16px;background:#100a1e;border-radius:8px;overflow:hidden;align-self:center}
+#fuelbar{height:100%;background:linear-gradient(90deg,#ff5a3c,#ffb340,#7ee06a);width:100%}
+#cvwrap{position:relative;background:#000;border-radius:14px;overflow:hidden;border:2px solid #5b4390}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#controls{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.ctl{flex:0 0 44%;min-height:64px;font-size:20px;font-weight:900;border-radius:16px;border:2px solid #ffb340;background:#3a2410;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.ctl:active,.ctl.held{background:#ffb340;color:#241640}
+#brakeBtn{border-color:#7ec8ff;background:#102a3a}.ctl#brakeBtn:active,.ctl#brakeBtn.held{background:#7ec8ff;color:#102a3a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid #5b4390;background:#241640;color:#fff;font-weight:800;cursor:pointer;font-size:15px}
+.btn.primary{background:#ffb340;color:#241640;border-color:#ffb340}
+.card{background:#241640;border:1px solid #5b4390;border-radius:14px;padding:14px;margin-top:12px;line-height:1.5}
+.card h2{color:#ffb340;font-size:20px;margin-bottom:6px}
+.banana{display:inline-block;min-height:48px;padding:11px 14px;margin:4px 4px 4px 0;border-radius:12px;background:#ffb340;color:#241640;font-weight:900;text-decoration:none}
+.upg{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #3c2a63}
+.upg button{min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid #ffb340;background:#3a2410;color:#fff;font-weight:800;cursor:pointer}
+.upg button:disabled{opacity:.4}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,5,20,.82);text-align:center;padding:16px}
+#overlay .box{max-width:520px}#overlay h2{font-size:30px;color:#ffb340;margin-bottom:8px}#overlay p{line-height:1.5;margin-bottom:10px}
+.badge{display:inline-block;background:#3a2410;border:1px solid #ffb340;border-radius:999px;padding:5px 10px;margin:3px;font-size:13px;font-weight:700}
+.small{font-size:13px;color:#cbbcf0}
+a.door{color:#7ec8ff;font-weight:800}
+</style></head><body><div id="wrap">
+<h1>🏔️ Redline Ridge</h1>
+<p class="sub"><b>Objective:</b> drive the ridge to the checkered flag before your fuel runs dry. Gas climbs, brake saves you — in the air, GAS leans you back and BRAKE pitches you forward. Catch big air off the crests — every flight over a third of a second pays bonus coins when you land it. Crash on your roof or coast to a stop empty, and the run ends.</p>
+<div id="stagebar"></div>
+<div id="hud"><span>Stage <b id="hStage">1</b></span><span>Dist <b id="hDist">0</b> m</span><span>Fuel</span><div id="fuelwrap"><div id="fuelbar"></div></div><span>🪙 <b id="hCoins">0</b></span><span>Big Air <b id="hFlips">0</b></span><span>Best <b id="hBest">0</b> m</span></div>
+<div id="cvwrap"><canvas id="cv" width="960" height="540"></canvas>
+<div id="overlay"><div class="box"><h2 id="ovTitle"></h2><p id="ovText"></p><div id="ovBadges"></div>
+<div class="row" style="justify-content:center"><button class="btn primary" id="ovMain"></button><button class="btn" id="ovGarage">🔧 Garage</button></div>
+<div class="card" style="text-align:left"><h2>🍌 Feed KONG a banana</h2><p>Built by Queston + KONG and kept free on purpose — feed KONG a banana if it made your day.</p>
+<a class="banana" href="https://paypal.me/queston/3" target="_blank" rel="noopener">🍌 Banana $3</a><a class="banana" href="https://paypal.me/queston/5" target="_blank" rel="noopener">🍌🍌 Banana Bunch $5</a><a class="banana" href="https://paypal.me/queston/10" target="_blank" rel="noopener">🍌 Feast $10</a></div>
+</div></div></div>
+<div id="controls"><button class="ctl" id="brakeBtn">◀ BRAKE<br><span class="small">pitch forward</span></button><button class="ctl" id="gasBtn">GAS ▶<br><span class="small">lean back</span></button></div>
+<div class="row"><button class="btn primary" id="startBtn">▶ Start Run</button><button class="btn" id="pauseBtn">⏸ Pause</button><button class="btn" id="muteBtn">🔊 Sound</button><button class="btn" id="resetBtn">↺ Restart</button></div>
+<div class="card" id="homeCard"><h2>How the championship works</h2>
+<p>Five ridges, one truck: <b>Sunrise Mesa → Pine Climb → Frostbite Ridge → Volcano Run → Moon Ridge</b> (low gravity — huge air, gentle landings). Finish a stage to unlock the next. Coins you pick up and earn from big-air landings are <b>banked forever</b> and spent in the Garage on Engine, Grip, Tank and Suspension — each upgrade is real: more climb power, safer landings, more fuel, softer crashes. Your progress, best distances and badges save in this browser.</p>
+<p style="margin-top:6px">Keys: <b>→ / ↑ / D</b> gas · <b>← / ↓ / A</b> brake · <b>P</b> pause · <b>R</b> restart. On a phone, hold the big GAS / BRAKE pedals.</p>
+<p style="margin-top:6px">More free worlds to fall asleep to: <a class="door" href="https://auraflowfocus.com" target="_blank" rel="noopener">AuraFlow — sleep &amp; focus worlds →</a></p>
+<div style="margin-top:10px"><h2 style="font-size:17px">🍌 Feed KONG a banana</h2><p>Built by Queston + KONG and kept free on purpose — feed KONG a banana if it made your day.</p>
+<a class="banana" href="https://paypal.me/queston/3" target="_blank" rel="noopener">🍌 Banana $3</a><a class="banana" href="https://paypal.me/queston/5" target="_blank" rel="noopener">🍌🍌 Banana Bunch $5</a><a class="banana" href="https://paypal.me/queston/10" target="_blank" rel="noopener">🍌 Feast $10</a></div>
+<div id="badgeRow" style="margin-top:8px"></div></div>
+<div class="card" id="garageCard"><h2>🔧 Garage — banked coins: 🪙 <span id="gCoins">0</span></h2><div id="upgList"></div>
+<p class="small">Upgrades apply to every stage and save in this browser. Reset save: <button class="btn" id="wipeBtn" style="min-height:48px">Erase progress</button></p></div>
+</div>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const load=(k,d)=>{try{let v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let P=load('redlineRidgeSave',{coins:0,unlocked:1,best:{},upg:{engine:0,grip:0,tank:0,susp:0},badges:[],lifetimeCoins:0,finishes:0});
+const STAGES=[
+ {name:"Sunrise Mesa",finish:700,amp:[26,10,4],fr:[0.011,0.031,0.09],ph:[0,1.7,4.1],grav:1,fuelEvery:170,sky:["#2b1a4d","#ff9a5c"],ground:"#8a5a2b",accent:"#ffb340",slip:1},
+ {name:"Pine Climb",finish:900,amp:[32,13,5],fr:[0.010,0.028,0.08],ph:[2.1,0.4,1.2],grav:1,fuelEvery:180,sky:["#0d2b1d","#7ee06a"],ground:"#2e5d33",accent:"#7ee06a",slip:1},
+ {name:"Frostbite Ridge",finish:1100,amp:[36,15,6],fr:[0.009,0.026,0.075],ph:[4.0,2.2,0.7],grav:1,fuelEvery:190,sky:["#10233f","#bfe6ff"],ground:"#dfeef7",accent:"#7ec8ff",slip:0.72},
+ {name:"Volcano Run",finish:1300,amp:[40,17,7],fr:[0.009,0.025,0.07],ph:[1.1,3.3,5.0],grav:1,fuelEvery:200,sky:["#2b0d0d","#ff5a3c"],ground:"#4a2320",accent:"#ff5a3c",slip:1},
+ {name:"Moon Ridge",finish:1500,amp:[44,18,8],fr:[0.008,0.022,0.06],ph:[3.0,0.9,2.6],grav:0.42,fuelEvery:230,sky:["#050510","#8f9bb3"],ground:"#9aa3b2",accent:"#e8ecff",slip:1}];
+let si=Math.min(load('redlineStage',0),P.unlocked-1); if(si<0)si=0;
+function terrainY(x){const s=STAGES[si]; if(x<40) return 0; let y=0; for(let i=0;i<3;i++) y+=s.amp[i]*Math.sin((x-40)*s.fr[i]+s.ph[i]); return y*0.72;}
+function slopeAt(x){return Math.atan2(terrainY(x+3)-terrainY(x-3),6);}
+let AC=null,muted=false,engineOsc=null,engineGain=null;
+function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){} } if(AC&&AC.state==='suspended')AC.resume(); }
+function beep(f,d,type,g){ if(!AC||muted)return; const o=AC.createOscillator(),gn=AC.createGain(); o.type=type||'sine'; o.frequency.value=f; gn.gain.value=g||0.08; o.connect(gn); gn.connect(AC.destination); o.start(); gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+(d||0.12)); o.stop(AC.currentTime+(d||0.12)); }
+function engineStart(){ audio(); if(!AC||engineOsc)return; engineOsc=AC.createOscillator(); engineGain=AC.createGain(); engineOsc.type='sawtooth'; engineGain.gain.value=muted?0:0.03; engineOsc.connect(engineGain); engineGain.connect(AC.destination); engineOsc.start(); }
+function engineStop(){ if(engineOsc){try{engineOsc.stop()}catch(e){} engineOsc=null;} }
+// game state
+let G=null;
+function newRun(){ const s=STAGES[si]; const tank=100+P.upg.tank*25;
+ G={x:20,y:terrainY(20)+1.2,vx:0,vy:0,ang:slopeAt(20),av:0,ground:true,fuel:tank,tank:tank,coins:0,flips:0,airs:0,airRot:0,airTime:0,run:true,over:false,paused:false,time:0,msg:"",msgT:0,prevSlopeV:0};
+ document.getElementById('overlay').style.display='none'; engineStart(); }
+let gas=false,brake=false;
+const keys={};
+addEventListener('keydown',e=>{ keys[e.key]=true; if(e.key==='p'||e.key==='P')togglePause(); if(e.key==='r'||e.key==='R'){newRun();} if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault(); });
+addEventListener('keyup',e=>{keys[e.key]=false});
+function bindHold(id,set){ const el=document.getElementById(id); const on=e=>{e.preventDefault();audio();set(true);el.classList.add('held')}; const off=e=>{set(false);el.classList.remove('held')}; el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off); el.addEventListener('pointerleave',off); el.addEventListener('pointercancel',off); }
+bindHold('gasBtn',v=>gas=v); bindHold('brakeBtn',v=>brake=v);
+function togglePause(){ if(G&&G.run&&!G.over){G.paused=!G.paused; document.getElementById('pauseBtn').textContent=G.paused?'▶ Resume':'⏸ Pause';} }
+document.getElementById('pauseBtn').onclick=()=>{audio();togglePause()};
+document.getElementById('muteBtn').onclick=e=>{muted=!muted; e.target.textContent=muted?'🔇 Muted':'🔊 Sound'; if(engineGain)engineGain.gain.value=muted?0:0.03;};
+document.getElementById('startBtn').onclick=()=>{audio();newRun()};
+document.getElementById('resetBtn').onclick=()=>{audio();newRun()};
+function awardBadge(id,label){ if(!P.badges.includes(id)){P.badges.push(id); save('redlineRidgeSave',P); return label;} return null; }
+function endRun(win,reason){ if(!G||G.over)return; G.over=true; G.run=false; engineStop();
+ const dist=Math.floor(G.x); const key=String(si); if(!P.best[key]||dist>P.best[key])P.best[key]=dist;
+ let newBadges=[];
+ if(win){ P.finishes++; if(si+2>P.unlocked&&si<4)P.unlocked=si+2; let b=awardBadge('first','🏁 First Finish'); if(b)newBadges.push(b);
+   if(G.airs>0){b=awardBadge('air','🚀 Big Air Bonus'); if(b)newBadges.push(b);}
+   if(P.unlocked>=5){b=awardBadge('allstages','🌕 Moon Reached'); if(b)newBadges.push(b);}
+   if(si===4){b=awardBadge('moon','🚀 Moon Ridge Cleared'); if(b)newBadges.push(b);} }
+ if(P.lifetimeCoins>=500){let b=awardBadge('coins500','🪙 500 Lifetime Coins'); if(b)newBadges.push(b);}
+ P.coins+=G.coins; P.lifetimeCoins+=G.coins; save('redlineRidgeSave',P);
+ document.getElementById('ovTitle').textContent=win?'🏁 Stage Clear!':(reason==='crash'?'💥 Crashed!':'⛽ Out of Fuel');
+ document.getElementById('ovText').textContent=win?(`You cleared ${STAGES[si].name} — ${STAGES[si].finish} m in ${G.time.toFixed(1)}s with ${G.airs} big-air landing(s). Banked 🪙 ${G.coins} coins.`+(si<4?' Next ridge unlocked!':' You finished the whole championship — replay any ridge for coins.')):(reason==='crash'?`Your roof hit the ridge at ${dist} m. Land closer to the slope angle — brake pitches you forward, gas leans you back.`:`You coasted to a stop at ${dist} m of ${STAGES[si].finish} m. Grab the red fuel cans and spend coins on the Tank upgrade. Run coins banked: 🪙 ${G.coins}.`);
+ document.getElementById('ovBadges').innerHTML=newBadges.map(b=>`<span class="badge">${b}</span>`).join('');
+ const main=document.getElementById('ovMain'); main.textContent=win?(si<4?'▶ Next Stage':'↺ Run Again'):'↺ Try Again';
+ main.onclick=()=>{ if(win&&si<4){si++; save('redlineStage',si);} buildStageBar(); newRun(); };
+ document.getElementById('overlay').style.display='flex'; renderGarage(); renderBadges(); updateHUD();
+ if(win)beep(880,0.25,'triangle',0.1); else beep(110,0.35,'sawtooth',0.08); }
+document.getElementById('ovGarage').onclick=()=>{document.getElementById('overlay').style.display='none'; document.getElementById('garageCard').scrollIntoView({behavior:'smooth'})};
+let last=0;
+function step(ts){ requestAnimationFrame(step); const dt=Math.min(0.033,(ts-last)/1000||0.016); last=ts; if(!G)newRunSilent(); if(G&&G.run&&!G.paused&&!G.over)update(dt); draw(); }
+function newRunSilent(){ const s=STAGES[si]; G={x:20,y:terrainY(20)+1.2,vx:0,vy:0,ang:slopeAt(20),av:0,ground:true,fuel:100+P.upg.tank*25,tank:100+P.upg.tank*25,coins:0,flips:0,airs:0,airRot:0,airTime:0,run:false,over:false,paused:false,time:0,msg:"Press Start Run",msgT:9,prevSlopeV:0}; }
+function update(dt){ const s=STAGES[si]; const gIn=gas||keys['ArrowRight']||keys['ArrowUp']||keys['d']||keys['D']; const bIn=brake||keys['ArrowLeft']||keys['ArrowDown']||keys['a']||keys['A'];
+ G.time+=dt; const eng=26+P.upg.engine*5; const grav=22*s.grav;
+ if(G.ground){ const sl=slopeAt(G.x); let a=0; if(gIn)a+=eng; if(bIn)a-=eng*0.75; a-=Math.sin(sl)*grav*1.15; a-=G.vx*0.45; G.vx+=a*dt; if(G.vx<0&&!bIn)G.vx*=0.92; G.x+=G.vx*dt; const gy=terrainY(G.x)+1.2; const drop=(G.y-gy); G.prevSlopeV=(gy-(G._lastGy??gy))/Math.max(dt,0.001); G._lastGy=gy;
+   const crest=slopeAt(G.x)-slopeAt(G.x+7);
+   if((drop>0.9&&G.vx>4)||(crest>0.22&&G.vx>15&&slopeAt(G.x)<0.35&&terrainY(G.x+8)<terrainY(G.x)+2)){ G.ground=false; G.vy=G.vx*Math.tan(slopeAt(G.x))*0.55*(STAGES[si].grav<1?1.7:1); G.airRot=0; G.airTime=0; }
+   else { G.y=gy; G.ang+= (sl-G.ang)*Math.min(1,dt*10); G.av=0; }
+ } else { G.airTime+=dt; const rate=2.4*(s.grav<1?1.6:1); if(gIn)G.av+=(-rate-G.av)*Math.min(1,dt*8); else if(bIn)G.av+=(rate-G.av)*Math.min(1,dt*8); else G.av*=Math.exp(-6*dt); G.av*=Math.exp(-1.2*dt); G.ang+=G.av*dt; G.airRot+=G.av*dt; G.vy-=grav*dt; G.x+=G.vx*dt; G.y+=G.vy*dt;
+   const gy=terrainY(G.x)+1.2; if(G.y<=gy){ if(G.airTime>0.35){ const bonus=Math.round(G.airTime*20); G.coins+=bonus; G.airs++; G.msg='🚀 Big Air '+G.airTime.toFixed(2)+'s — +'+bonus+' coins'; G.msgT=1.6; beep(660,0.15,'triangle',0.09); } let diff=((G.ang-slopeAt(G.x))%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI; const tol=1.25+P.upg.grip*0.14+P.upg.susp*0.08;
+     if(Math.abs(diff)>2.6){ endRun(false,'crash'); }
+     else if(Math.abs(diff)>tol){ G.vx*=0.45; G.y=gy; G.ground=true; G.vy=0; G.av=0; G.ang=slopeAt(G.x); G.msg='Rough landing — speed lost'; G.msgT=1.4; beep(140,0.15,'square',0.07); }
+     else { G.y=gy; G.ground=true; G.vy=0; G.av=0; G.ang=slopeAt(G.x); if(Math.abs(diff)>0.5)G.vx*=0.8; }
+   }
+ }
+ if(G.ang>Math.PI)G.ang-=Math.PI*2; if(G.ang<-Math.PI)G.ang+=Math.PI*2;
+ // roof check on ground on steep flip
+ if(G.ground&&Math.abs(G.ang)>2.6){ endRun(false,'crash'); return; }
+ // fuel
+ let drain=dt*(gIn?5.8:1.1); if(G.ground&&gIn)drain+=dt*1.2; G.fuel-=drain;
+ // pickups deterministic by segment
+ const seg=Math.floor(G.x/10); if(seg!==G._seg){ G._seg=seg; checkPickup(); }
+ if(G.fuel<=0){ G.fuel=0; if(Math.abs(G.vx)<0.6&&G.ground){ endRun(false,'fuel'); return; } if(!G.ground&&G.vy<0&&G.y<=terrainY(G.x)+1.3){ endRun(false,'fuel'); return; } }
+ if(engineOsc)engineOsc.frequency.value=50+Math.abs(G.vx)*3.2+(gIn?25:0);
+ if(G.msgT>0)G.msgT-=dt;
+ if(G.x>=s.finish){ endRun(true); return; }
+ updateHUD(); }
+function pickupAt(x){ // returns 'coin'|'fuel'|null deterministic
+ const s=STAGES[si]; const fx=Math.round(x);
+ if(fx% s.fuelEvery<10 && fx>60) return 'fuel';
+ if(fx%47<10) return 'coin'; return null; }
+let collected={};
+function checkPickup(){ const x=Math.floor(G.x); for(let d=-6;d<16;d+=5){ const px=x+d; const t=pickupAt(px); if(!t)continue; const key=si+':'+Math.round(px/10); if(collected[key])continue; const py=terrainY(px)+3.2; if(Math.abs(G.y+1-py)<4.2&&Math.abs(G.x-px)<7){ collected[key]=1; if(t==='coin'){G.coins+=5; beep(990,0.08,'sine',0.06);} else { G.fuel=Math.min(G.tank,G.fuel+18); G.msg='⛽ +Fuel'; G.msgT=1.2; beep(520,0.12,'triangle',0.08);} } } }
+function updateHUD(){ const s=STAGES[si]; document.getElementById('hStage').textContent=(si+1)+' · '+s.name; document.getElementById('hDist').textContent=Math.max(0,Math.floor(G.x))+' / '+s.finish; document.getElementById('hCoins').textContent=G.coins+' (bank '+P.coins+')'; document.getElementById('hFlips').textContent=G.airs||0; document.getElementById('hBest').textContent=P.best[String(si)]||0; const fb=document.getElementById('fuelbar'); fb.style.width=Math.max(0,G.fuel/G.tank*100)+'%'; }
+function draw(){ const s=STAGES[si]; const W=960,H=540; const grad=ctx.createLinearGradient(0,0,0,H); grad.addColorStop(0,s.sky[0]); grad.addColorStop(1,s.sky[1]); ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+ // stars/moon deco on moon stage
+ if(si===4){ ctx.fillStyle='#fff'; for(let i=0;i<60;i++){ ctx.fillRect((i*173)%W,(i*97)%160,2,2);} }
+ ctx.fillStyle=si===4?'#e8ecff':'#fff3b0'; ctx.beginPath(); ctx.arc(850,70,34,0,7); ctx.fill();
+ const camX=G.x-180, scale=3.2; const toX=wx=>(wx-camX)*scale; const toY=wy=>H-120-wy*scale;
+ // terrain
+ ctx.beginPath(); ctx.moveTo(0,H); for(let px=0;px<=W;px+=8){ const wx=camX+px/scale; ctx.lineTo(px,toY(terrainY(wx))); } ctx.lineTo(W,H); ctx.closePath(); ctx.fillStyle=s.ground; ctx.fill(); ctx.strokeStyle=s.accent; ctx.lineWidth=3; ctx.beginPath(); for(let px=0;px<=W;px+=8){ const wx=camX+px/scale; const y=toY(terrainY(wx)); px===0?ctx.moveTo(px,y):ctx.lineTo(px,y);} ctx.stroke();
+ // finish flag
+ const fx=toX(s.finish); if(fx>-40&&fx<W+40){ ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(fx,toY(terrainY(s.finish))); ctx.lineTo(fx,toY(terrainY(s.finish))-70); ctx.stroke(); ctx.fillStyle='#ffb340'; ctx.fillRect(fx,toY(terrainY(s.finish))-70,34,22); ctx.fillStyle='#000'; ctx.font='bold 13px system-ui'; ctx.fillText('🏁',fx+6,toY(terrainY(s.finish))-54); }
+ // pickups
+ for(let wx=Math.floor(camX/10)*10; wx<camX+W/scale+20; wx+=5){ const t=pickupAt(wx); if(!t)continue; const key=si+':'+Math.round(wx/10); if(collected[key])continue; const px=toX(wx),py=toY(terrainY(wx)+3.2); if(px<-20||px>W+20)continue; if(t==='coin'){ ctx.fillStyle='#ffd94d'; ctx.beginPath(); ctx.arc(px,py,9,0,7); ctx.fill(); ctx.fillStyle='#8a5a00'; ctx.font='bold 11px system-ui'; ctx.fillText('5',px-3,py+4);} else { ctx.fillStyle='#ff5a3c'; ctx.fillRect(px-10,py-12,20,24); ctx.fillStyle='#fff'; ctx.font='bold 10px system-ui'; ctx.fillText('FUEL',px-13,py+3);} }
+ // truck
+ const px=toX(G.x),py=toY(G.y); ctx.save(); ctx.translate(px,py); ctx.rotate(-G.ang);
+ ctx.fillStyle='#ff7a1a'; ctx.fillRect(-26,-16,52,16); ctx.fillStyle='#ffb340'; ctx.fillRect(-8,-28,24,13); ctx.fillStyle='#bfe6ff'; ctx.fillRect(-4,-26,10,9); ctx.fillRect(9,-26,7,9);
+ ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(-17,2,10,0,7); ctx.arc(18,2,10,0,7); ctx.fill(); ctx.fillStyle='#ccc'; ctx.beginPath(); ctx.arc(-17,2,4,0,7); ctx.arc(18,2,4,0,7); ctx.fill(); ctx.restore();
+ // driver head (crash visual cue)
+ if(G.msgT>0&&G.msg){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(W/2-150,16,300,36); ctx.fillStyle='#fff'; ctx.font='bold 17px system-ui'; ctx.textAlign='center'; ctx.fillText(G.msg,W/2,40); ctx.textAlign='left'; }
+ if(G.paused){ ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.font='bold 36px system-ui'; ctx.textAlign='center'; ctx.fillText('⏸ PAUSED',W/2,H/2); ctx.textAlign='left'; }
+ if(!G.run&&!G.over){ ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.font='bold 30px system-ui'; ctx.textAlign='center'; ctx.fillText('Press ▶ Start Run',W/2,H/2); ctx.font='16px system-ui'; ctx.fillText('Hold GAS to climb · manage fuel · land your flips',W/2,H/2+30); ctx.textAlign='left'; }
+}
+function buildStageBar(){ const bar=document.getElementById('stagebar'); bar.innerHTML=''; STAGES.forEach((s,i)=>{ const b=document.createElement('button'); b.className='stagebtn'+(i===si?' on':'')+(i>=P.unlocked?' lock':''); b.textContent=(i>=P.unlocked?'🔒 ':'')+(i+1)+'. '+s.name+' · '+s.finish+'m'; b.style.minHeight='48px'; b.onclick=()=>{ if(i<P.unlocked){ si=i; save('redlineStage',si); collected={}; buildStageBar(); newRunSilent(); updateHUD(); } }; bar.appendChild(b); }); }
+const UPG=[['engine','Engine','More climb & launch power'],['grip','Grip','Wider safe landing angle'],['tank','Fuel Tank','+25 fuel per level'],['susp','Suspension','Softer rough landings']];
+function renderGarage(){ document.getElementById('gCoins').textContent=P.coins; const list=document.getElementById('upgList'); list.innerHTML=''; UPG.forEach(([k,n,d])=>{ const lv=P.upg[k]; const cost=lv>=5?null:40+lv*35; const row=document.createElement('div'); row.className='upg'; row.innerHTML=`<div><b>${n}</b> — Lv ${lv}/5<br><span class="small">${d}</span></div>`; const btn=document.createElement('button'); btn.textContent=lv>=5?'MAX':('Upgrade 🪙'+cost); btn.disabled=lv>=5||P.coins<cost; btn.onclick=()=>{ if(P.coins>=cost){P.coins-=cost; P.upg[k]++; save('redlineRidgeSave',P); renderGarage();} }; row.appendChild(btn); list.appendChild(row); }); }
+function renderBadges(){ const el=document.getElementById('badgeRow'); const names={'first':'🏁 First Finish','air':'🚀 Big Air Bonus','allstages':'🌕 Moon Reached','moon':'🚀 Moon Ridge Cleared','coins500':'🪙 500 Lifetime Coins'}; el.innerHTML=P.badges.length?('<b>Badges (from your own play):</b> '+P.badges.map(b=>`<span class="badge">${names[b]||b}</span>`).join('')):'<span class="small">No badges yet — finish a stage, land a big-air bonus, bank 500 lifetime coins.</span>'; }
+document.getElementById('wipeBtn').onclick=()=>{ P={coins:0,unlocked:1,best:{},upg:{engine:0,grip:0,tank:0,susp:0},badges:[],lifetimeCoins:0,finishes:0}; save('redlineRidgeSave',P); si=0; collected={}; buildStageBar(); renderGarage(); renderBadges(); newRunSilent(); updateHUD(); };
+buildStageBar(); renderGarage(); renderBadges(); newRunSilent(); updateHUD();
+window.__ridge={get G(){return G},get P(){return P},newRun,STAGES,terrainY,setGas:v=>gas=v,setBrake:v=>brake=v,setStage:i=>{si=i;buildStageBar();newRunSilent();}};
+requestAnimationFrame(step);
+</script></body></html>
